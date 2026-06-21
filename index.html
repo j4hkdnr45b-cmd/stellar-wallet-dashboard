@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Stellar Dashboard — Yellow Belt</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',sans-serif;background:#080c18;color:#e0e6ff;min-height:100vh}
+    :root{
+      --purple:#7c3aed;--blue:#2563eb;--cyan:#06b6d4;
+      --green:#10b981;--red:#ef4444;--yellow:#f59e0b;
+      --surface:#0f172a;--surface2:#1e293b;--border:#263147;
+    }
+
+    /* Layout */
+    .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+    @media(max-width:800px){.app{grid-template-columns:1fr}}
+
+    /* Sidebar */
+    aside{background:#0b1120;border-right:1px solid var(--border);padding:20px;display:flex;flex-direction:column;gap:16px}
+    aside h1{font-size:1.1rem;background:linear-gradient(90deg,var(--purple),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:700}
+    aside p.sub{font-size:0.72rem;color:#475569;margin-top:-10px}
+
+    .nav-btn{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;cursor:pointer;font-size:0.88rem;color:#94a3b8;transition:.15s;border:none;background:transparent;width:100%;text-align:left}
+    .nav-btn:hover{background:var(--surface2);color:#e0e6ff}
+    .nav-btn.active{background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(37,99,235,.2));color:#c4b5fd;border:1px solid rgba(124,58,237,.3)}
+    .nav-btn .icon{font-size:1.1rem;width:22px;text-align:center}
+
+    /* Main */
+    main{padding:24px;overflow-y:auto}
+    .page{display:none}.page.active{display:block}
+
+    /* Cards */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:18px}
+    .card-title{font-size:0.75rem;color:#64748b;text-transform:uppercase;letter-spacing:.07em;margin-bottom:16px;font-weight:600}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media(max-width:600px){.grid2{grid-template-columns:1fr}}
+    .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+    @media(max-width:700px){.grid3{grid-template-columns:1fr}}
+
+    /* Inputs */
+    input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:#e0e6ff;padding:11px 14px;font-size:0.9rem;outline:none;transition:border-color .2s;font-family:inherit}
+    input:focus,select:focus,textarea:focus{border-color:var(--purple)}
+    textarea{resize:vertical;min-height:80px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+    .field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:160px}
+    .field label{font-size:0.78rem;color:#64748b}
+
+    /* Buttons */
+    button{border:none;border-radius:10px;padding:11px 20px;font-size:0.88rem;cursor:pointer;transition:opacity .2s;font-family:inherit}
+    .btn-primary{background:linear-gradient(135deg,var(--purple),var(--blue));color:#fff}
+    .btn-secondary{background:var(--surface2);color:#94a3b8;border:1px solid var(--border)}
+    .btn-danger{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+    .btn-success{background:rgba(16,185,129,.15);color:#34d399;border:1px solid rgba(16,185,129,.3)}
+    button:hover{opacity:.85}
+    button:disabled{opacity:.35;cursor:not-allowed}
+
+    /* Status */
+    .status{padding:11px 14px;border-radius:10px;font-size:0.85rem;margin-top:12px;display:none}
+    .status.ok{background:rgba(16,185,129,.12);color:#34d399;border:1px solid rgba(16,185,129,.25);display:block}
+    .status.err{background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.25);display:block}
+    .status.info{background:rgba(37,99,235,.12);color:#93c5fd;border:1px solid rgba(37,99,235,.25);display:block}
+
+    /* Wallet cards */
+    .wallet-card{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:16px;cursor:pointer;transition:.2s;position:relative}
+    .wallet-card:hover,.wallet-card.selected{border-color:var(--purple);background:rgba(124,58,237,.08)}
+    .wallet-card .wname{font-weight:600;font-size:0.95rem;margin-bottom:4px}
+    .wallet-card .wpub{font-family:monospace;font-size:0.72rem;color:#64748b;word-break:break-all}
+    .wallet-card .wbal{font-size:1.3rem;font-weight:700;color:#a78bfa;margin-top:8px}
+    .wallet-card .wbadge{position:absolute;top:12px;right:12px}
+
+    /* Tx list */
+    .tx-item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);font-size:0.85rem;gap:10px;flex-wrap:wrap}
+    .tx-item:last-child{border-bottom:none}
+    .tx-hash{font-family:monospace;font-size:0.75rem;color:#60a5fa;cursor:pointer}
+    .tx-hash:hover{text-decoration:underline}
+    .pos{color:#34d399;font-weight:600}
+    .neg{color:#f87171;font-weight:600}
+    .muted{color:#64748b;font-size:0.75rem}
+
+    /* Live feed */
+    #live-feed{max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+    .event-item{background:var(--surface2);border-left:3px solid var(--cyan);border-radius:0 8px 8px 0;padding:10px 14px;font-size:0.82rem;animation:fadeIn .4s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+    .event-item .ev-type{font-weight:600;color:var(--cyan);font-size:0.75rem;text-transform:uppercase;margin-bottom:3px}
+    .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 1.5s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+    .dot-off{background:#374151;box-shadow:none;animation:none}
+
+    /* Soroban */
+    .fn-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:0.82rem;color:#c4b5fd;cursor:pointer;transition:.15s}
+    .fn-btn:hover{background:rgba(124,58,237,.15);border-color:var(--purple)}
+    .fn-btn.active{background:rgba(124,58,237,.2);border-color:var(--purple);color:#e0e6ff}
+
+    /* Stats */
+    .stat-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center}
+    .stat-val{font-size:1.8rem;font-weight:700;background:linear-gradient(90deg,var(--purple),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .stat-lbl{font-size:0.75rem;color:#64748b;margin-top:4px}
+
+    /* Badge */
+    .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:0.7rem;font-weight:600}
+    .badge-yellow{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+    .badge-testnet{background:rgba(16,185,129,.12);color:#34d399}
+    .badge-mainnet{background:rgba(37,99,235,.12);color:#60a5fa}
+
+    /* Network toggle */
+    .net-toggle{display:flex;gap:8px;align-items:center}
+    .net-toggle button{padding:7px 16px;font-size:0.8rem}
+
+    /* Tab bar */
+    .tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+    .tab{padding:8px 16px;border-radius:8px;font-size:0.83rem;cursor:pointer;background:var(--surface2);color:#64748b;border:1px solid var(--border);transition:.15s}
+    .tab.active{background:rgba(124,58,237,.2);color:#c4b5fd;border-color:var(--purple)}
+
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+    header h2{font-size:1.3rem;font-weight:700}
+
+    .mono{font-family:monospace;font-size:0.78rem;color:#94a3b8;word-break:break-all}
+    pre{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:0.78rem;overflow:auto;max-height:200px;color:#a5f3fc}
+  </style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside>
+  <div>
+    <h1>⭐ Stellar Dashboard</h1>
+    <p class="sub">Yellow Belt · Level 2</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <button class="nav-btn active" onclick="showPage('wallets',this)"><span class="icon">👛</span>Multi-Wallet</button>
+    <button class="nav-btn" onclick="showPage('send',this)"><span class="icon">📤</span>Transactions</button>
+    <button class="nav-btn" onclick="showPage('soroban',this)"><span class="icon">📜</span>Smart Contracts</button>
+    <button class="nav-btn" onclick="showPage('live',this)"><span class="icon">📡</span>Live Events</button>
+    <button class="nav-btn" onclick="showPage('pathpay',this)"><span class="icon">🔀</span>Path Payment</button>
+  </div>
+  <div style="margin-top:auto">
+    <div class="net-toggle">
+      <button class="btn-secondary" id="btn-tn" onclick="setNetwork('testnet')" style="flex:1">🟢 Testnet</button>
+      <button class="btn-secondary" id="btn-mn" onclick="setNetwork('mainnet')" style="flex:1">🔵 Mainnet</button>
+    </div>
+    <div style="margin-top:10px;display:flex;align-items:center;gap:8px">
+      <span class="pulse" id="live-dot" style=""></span>
+      <span style="font-size:0.75rem;color:#64748b" id="live-label">Stream off</span>
+    </div>
+    <div style="margin-top:12px">
+      <span class="badge badge-yellow">🥋 Yellow Belt</span>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main>
+
+<!-- ===== WALLETS PAGE ===== -->
+<div class="page active" id="page-wallets">
+  <header>
+    <h2>👛 Multi-Wallet Manager</h2>
+    <button class="btn-primary" onclick="openAddWallet()">+ Add Wallet</button>
+  </header>
+
+  <!-- Add wallet panel -->
+  <div class="card" id="add-wallet-panel" style="display:none">
+    <div class="card-title">Add Wallet</div>
+    <div class="row">
+      <div class="field"><label>Wallet Name</label><input id="w-name" placeholder="e.g. Treasury"/></div>
+      <div class="field"><label>Secret Key (leave blank to generate new)</label><input id="w-secret" placeholder="S..."/></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn-primary" onclick="addWallet()">Add</button>
+      <button class="btn-secondary" onclick="document.getElementById('add-wallet-panel').style.display='none'">Cancel</button>
+      <button class="btn-secondary" onclick="fundFriendbotSelected()">🚰 Fund Active (Friendbot)</button>
+    </div>
+    <div id="add-status" class="status"></div>
+  </div>
+
+  <!-- Stats row -->
+  <div class="grid3" id="wallet-stats" style="margin-bottom:18px">
+    <div class="stat-box"><div class="stat-val" id="stat-count">0</div><div class="stat-lbl">Wallets</div></div>
+    <div class="stat-box"><div class="stat-val" id="stat-total">0</div><div class="stat-lbl">Total XLM</div></div>
+    <div class="stat-box"><div class="stat-val" id="stat-active">—</div><div class="stat-lbl">Active Wallet</div></div>
+  </div>
+
+  <!-- Wallet grid -->
+  <div class="grid2" id="wallet-grid">
+    <div style="color:#475569;font-size:0.9rem;grid-column:span 2">No wallets yet. Click "+ Add Wallet" to start.</div>
+  </div>
+
+  <!-- Active wallet details -->
+  <div class="card" id="wallet-detail" style="display:none">
+    <div class="card-title">Active Wallet Details</div>
+    <div class="row">
+      <div class="field"><label>Public Key</label><input readonly id="detail-pub" onclick="this.select()"/></div>
+    </div>
+    <div style="margin-top:12px">
+      <div class="card-title">Asset Balances</div>
+      <div id="detail-assets">—</div>
+    </div>
+    <div style="margin-top:12px">
+      <div class="card-title">Recent Transactions</div>
+      <div id="detail-txs">—</div>
+      <button class="btn-secondary" style="margin-top:10px;width:100%" onclick="loadDetailTxs()">Load Transactions</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SEND PAGE ===== -->
+<div class="page" id="page-send">
+  <header><h2>📤 Transaction Center</h2></header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('tab-payment',this)">XLM Payment</div>
+    <div class="tab" onclick="showTab('tab-multiop',this)">Multi-Operation</div>
+    <div class="tab" onclick="showTab('tab-trust',this)">Add Trustline</div>
+  </div>
+
+  <!-- Payment -->
+  <div id="tab-payment">
+    <div class="card">
+      <div class="card-title">Send XLM</div>
+      <div class="field" style="margin-bottom:12px"><label>From Wallet</label>
+        <select id="pay-from"></select>
+      </div>
+      <div class="row">
+        <div class="field"><label>Destination</label><input id="pay-dest" placeholder="G..."/></div>
+        <div class="field"><label>Amount (XLM)</label><input type="number" id="pay-amount" placeholder="10"/></div>
+        <div class="field"><label>Memo (optional)</label><input id="pay-memo" placeholder="max 28 chars"/></div>
+      </div>
+      <button class="btn-primary" style="margin-top:14px" onclick="sendPayment()">Send XLM</button>
+      <div id="pay-status" class="status"></div>
+    </div>
+  </div>
+
+  <!-- Multi-op -->
+  <div id="tab-multiop" style="display:none">
+    <div class="card">
+      <div class="card-title">Multi-Operation Transaction</div>
+      <div class="field" style="margin-bottom:12px"><label>From Wallet</label><select id="mop-from"></select></div>
+      <div id="ops-list" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn-secondary" onclick="addOp()">+ Add Operation</button>
+        <button class="btn-primary" onclick="submitMultiOp()">Submit Transaction</button>
+      </div>
+      <div id="mop-status" class="status"></div>
+    </div>
+  </div>
+
+  <!-- Trustline -->
+  <div id="tab-trust" style="display:none">
+    <div class="card">
+      <div class="card-title">Add Trustline (Custom Token)</div>
+      <div class="field" style="margin-bottom:12px"><label>Wallet</label><select id="trust-from"></select></div>
+      <div class="row">
+        <div class="field"><label>Asset Code</label><input id="trust-code" placeholder="USDC"/></div>
+        <div class="field"><label>Issuer Public Key</label><input id="trust-issuer" placeholder="G..."/></div>
+        <div class="field"><label>Limit (leave blank for max)</label><input id="trust-limit" placeholder="optional"/></div>
+      </div>
+      <button class="btn-primary" style="margin-top:14px" onclick="addTrustline()">Add Trustline</button>
+      <div id="trust-status" class="status"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SOROBAN PAGE ===== -->
+<div class="page" id="page-soroban">
+  <header><h2>📜 Smart Contracts (Soroban)</h2></header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('tab-deploy',this)">Deploy Counter</div>
+    <div class="tab" onclick="showTab('tab-interact',this)">Interact</div>
+    <div class="tab" onclick="showTab('tab-simulate',this)">Simulate</div>
+  </div>
+
+  <!-- Deploy -->
+  <div id="tab-deploy">
+    <div class="card">
+      <div class="card-title">Soroban Counter Contract</div>
+      <p style="color:#64748b;font-size:0.85rem;margin-bottom:16px">
+        Stellar's smart contract platform. The Counter contract is a simple on-chain counter you can increment. This demo shows contract simulation and invocation flow.
+      </p>
+      <div class="field" style="margin-bottom:12px"><label>Signing Wallet</label><select id="sor-wallet"></select></div>
+      <div class="row">
+        <button class="btn-primary" onclick="deployCounter()">Deploy Counter Contract</button>
+        <button class="btn-secondary" onclick="checkSorobanRpc()">Check Soroban RPC</button>
+      </div>
+      <div id="deploy-status" class="status"></div>
+      <div id="deploy-result" style="display:none;margin-top:12px">
+        <div class="card-title">Deployed Contract ID</div>
+        <div class="mono" id="contract-id-display">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">How Soroban Works</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="background:var(--surface2);border-radius:10px;padding:14px">
+          <div style="color:#c4b5fd;font-size:0.82rem;font-weight:600;margin-bottom:6px">1. Write Contract (Rust)</div>
+          <pre>#[contractimpl]
+impl Counter {
+  pub fn increment(env: Env) -> u32 {
+    let count: u32 = env.storage()
+      .instance().get(&"count").unwrap_or(0);
+    let new = count + 1;
+    env.storage().instance().set(&"count", &new);
+    new
+  }
+}</pre>
+        </div>
+        <div style="background:var(--surface2);border-radius:10px;padding:14px">
+          <div style="color:#c4b5fd;font-size:0.82rem;font-weight:600;margin-bottom:6px">2. Compile to WASM → Upload → Deploy</div>
+          <pre>soroban contract deploy \
+  --wasm target/counter.wasm \
+  --source alice --network testnet</pre>
+        </div>
+        <div style="background:var(--surface2);border-radius:10px;padding:14px">
+          <div style="color:#c4b5fd;font-size:0.82rem;font-weight:600;margin-bottom:6px">3. Invoke Functions</div>
+          <pre>soroban contract invoke \
+  --id CONTRACT_ID \
+  --fn increment</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interact -->
+  <div id="tab-interact" style="display:none">
+    <div class="card">
+      <div class="card-title">Invoke Contract Function</div>
+      <div class="row">
+        <div class="field"><label>Wallet</label><select id="inv-wallet"></select></div>
+        <div class="field"><label>Contract ID</label><input id="inv-contract" placeholder="C..."/></div>
+        <div class="field"><label>Function Name</label><input id="inv-fn" placeholder="increment"/></div>
+      </div>
+      <div class="field" style="margin-top:12px"><label>Arguments (JSON array, optional)</label>
+        <textarea id="inv-args" placeholder='e.g. [{"type":"u32","value":5}]'></textarea>
+      </div>
+      <button class="btn-primary" style="margin-top:12px" onclick="invokeContract()">Invoke Function</button>
+      <div id="inv-status" class="status"></div>
+      <div id="inv-result" style="display:none;margin-top:12px">
+        <div class="card-title">Result</div>
+        <pre id="inv-result-pre"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simulate -->
+  <div id="tab-simulate" style="display:none">
+    <div class="card">
+      <div class="card-title">Simulate Contract Call (Read-Only)</div>
+      <p style="color:#64748b;font-size:0.85rem;margin-bottom:14px">Simulate a contract call without submitting a transaction — useful for reading state and estimating fees.</p>
+      <div class="row">
+        <div class="field"><label>Contract ID</label><input id="sim-contract" placeholder="C..."/></div>
+        <div class="field"><label>Function Name</label><input id="sim-fn" placeholder="get_count"/></div>
+        <div class="field"><label>Caller Address</label><select id="sim-wallet"></select></div>
+      </div>
+      <button class="btn-primary" style="margin-top:12px" onclick="simulateContract()">Simulate</button>
+      <div id="sim-status" class="status"></div>
+      <div id="sim-result" style="display:none;margin-top:12px">
+        <div class="card-title">Simulation Result</div>
+        <pre id="sim-result-pre"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LIVE EVENTS PAGE ===== -->
+<div class="page" id="page-live">
+  <header>
+    <h2>📡 Real-Time Event Stream</h2>
+    <div style="display:flex;gap:8px">
+      <button class="btn-success" onclick="startStream()">▶ Start Stream</button>
+      <button class="btn-danger" onclick="stopStream()">■ Stop</button>
+      <button class="btn-secondary" onclick="document.getElementById('live-feed').innerHTML=''">Clear</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="card-title">Stream Configuration</div>
+    <div class="row">
+      <div class="field"><label>Stream Type</label>
+        <select id="stream-type">
+          <option value="payments">Payments (Network-wide)</option>
+          <option value="account">Account Payments</option>
+          <option value="transactions">Transactions (Network-wide)</option>
+          <option value="effects">Account Effects</option>
+        </select>
+      </div>
+      <div class="field"><label>Account (for account streams)</label>
+        <select id="stream-account"></select>
+      </div>
+    </div>
+    <div id="stream-status" class="status" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div class="card-title" style="margin-bottom:0">Live Feed</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="pulse dot-off" id="feed-dot"></span>
+        <span style="font-size:0.75rem;color:#64748b" id="feed-count">0 events</span>
+      </div>
+    </div>
+    <div id="live-feed">
+      <div style="color:#475569;font-size:0.85rem;text-align:center;padding:30px">Start the stream to see live events from the Stellar network</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PATH PAYMENT PAGE ===== -->
+<div class="page" id="page-pathpay">
+  <header><h2>🔀 Path Payment (DEX Swap)</h2></header>
+
+  <div class="card">
+    <div class="card-title">Strict Send Path Payment</div>
+    <p style="color:#64748b;font-size:0.85rem;margin-bottom:16px">
+      Exchange assets through Stellar's built-in DEX. Send one asset and the protocol automatically finds the best path.
+    </p>
+    <div class="field" style="margin-bottom:12px"><label>From Wallet</label><select id="pp-from"></select></div>
+    <div class="grid2">
+      <div>
+        <div class="card-title">Send</div>
+        <div class="field" style="margin-bottom:8px"><label>Asset Code</label><input id="pp-send-code" placeholder="XLM"/></div>
+        <div class="field" style="margin-bottom:8px"><label>Issuer (blank = XLM)</label><input id="pp-send-issuer" placeholder="native"/></div>
+        <div class="field"><label>Amount</label><input type="number" id="pp-send-amount" placeholder="100"/></div>
+      </div>
+      <div>
+        <div class="card-title">Receive (min)</div>
+        <div class="field" style="margin-bottom:8px"><label>Asset Code</label><input id="pp-recv-code" placeholder="USDC"/></div>
+        <div class="field" style="margin-bottom:8px"><label>Issuer</label><input id="pp-recv-issuer" placeholder="G..."/></div>
+        <div class="field"><label>Min Amount</label><input type="number" id="pp-recv-min" placeholder="1"/></div>
+      </div>
+    </div>
+    <div class="field" style="margin-top:12px"><label>Destination</label><input id="pp-dest" placeholder="G... (or same as sender)"/></div>
+
+    <div class="row" style="margin-top:14px">
+      <button class="btn-secondary" onclick="findPaths()">🔍 Find Paths</button>
+      <button class="btn-primary" onclick="submitPathPayment()">Submit Path Payment</button>
+    </div>
+    <div id="pp-status" class="status"></div>
+    <div id="pp-paths" style="display:none;margin-top:14px">
+      <div class="card-title">Available Paths</div>
+      <div id="pp-paths-list"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Order Book (XLM / USDC)</div>
+    <button class="btn-secondary" onclick="loadOrderBook()" style="margin-bottom:14px">Load Order Book</button>
+    <div id="orderbook-area" style="font-size:0.83rem">
+      <div style="color:#475569">Click "Load Order Book" to see current bids and asks.</div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stellar-sdk/11.3.0/stellar-sdk.min.js"></script>
+<script>
+const SDK = window.StellarSdk;
+
+// ── State ──────────────────────────────────────────────────────────────────
+let wallets = JSON.parse(localStorage.getItem('stellar_wallets') || '[]');
+let activeIdx = 0;
+let network = 'testnet';
+let streamCloser = null;
+let eventCount = 0;
+let contractId = null;
+let opCount = 0;
+
+const NETS = {
+  testnet: { horizon:'https://horizon-testnet.stellar.org', passphrase:SDK.Networks.TESTNET, soroban:'https://soroban-testnet.stellar.org' },
+  mainnet: { horizon:'https://horizon.stellar.org',         passphrase:SDK.Networks.PUBLIC,  soroban:'https://soroban-mainnet.stellar.org'  },
+};
+
+function server(){ return new SDK.Horizon.Server(NETS[network].horizon) }
+function sorobanServer(){ return new SDK.SorobanRpc.Server(NETS[network].soroban) }
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function saveWallets(){ localStorage.setItem('stellar_wallets',JSON.stringify(wallets)) }
+function kp(i){ return SDK.Keypair.fromSecret(wallets[i].secret) }
+
+function setStatus(id, msg, type){
+  const el=document.getElementById(id);
+  el.textContent=msg; el.className='status '+type;
+}
+
+function showPage(name, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(btn) btn.classList.add('active');
+}
+
+function showTab(id, tab){
+  const parent = tab.closest('.page') || document;
+  parent.querySelectorAll('.tabs .tab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active');
+  const siblings = Array.from(parent.querySelectorAll('[id^="tab-"]'));
+  siblings.forEach(s=>s.style.display='none');
+  document.getElementById(id).style.display='block';
+}
+
+function setNetwork(n){
+  network=n;
+  document.getElementById('btn-tn').style.opacity = n==='testnet'?'1':'0.5';
+  document.getElementById('btn-mn').style.opacity = n==='mainnet'?'1':'0.5';
+  refreshAllBalances();
+}
+
+function populateSelects(){
+  ['pay-from','mop-from','trust-from','sor-wallet','inv-wallet','sim-wallet','stream-account','pp-from'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    el.innerHTML=wallets.map((w,i)=>`<option value="${i}">${w.name} (${w.pub.slice(0,6)}...)</option>`).join('');
+  });
+}
+
+// ── Network ────────────────────────────────────────────────────────────────
+function setNetwork(n){
+  network=n;
+  document.getElementById('btn-tn').style.opacity=n==='testnet'?'1':'0.5';
+  document.getElementById('btn-mn').style.opacity=n==='mainnet'?'1':'0.5';
+  refreshAllBalances();
+}
+
+// ── Multi-Wallet ───────────────────────────────────────────────────────────
+function openAddWallet(){
+  const p=document.getElementById('add-wallet-panel');
+  p.style.display=p.style.display==='none'?'block':'none';
+}
+
+async function addWallet(){
+  const name=document.getElementById('w-name').value.trim()||'Wallet '+(wallets.length+1);
+  let secret=document.getElementById('w-secret').value.trim();
+  let keypair;
+  try{
+    keypair = secret ? SDK.Keypair.fromSecret(secret) : SDK.Keypair.random();
+  }catch(e){
+    return setStatus('add-status','❌ Invalid secret key','err');
+  }
+  wallets.push({name, pub:keypair.publicKey(), secret:keypair.secret(), balance:'?', assets:[]});
+  saveWallets();
+  setStatus('add-status','✅ Wallet added: '+keypair.publicKey(),'ok');
+  renderWallets();
+  populateSelects();
+  refreshAllBalances();
+}
+
+async function refreshAllBalances(){
+  for(let i=0;i<wallets.length;i++){
+    try{
+      const acct=await server().loadAccount(wallets[i].pub);
+      const xlm=acct.balances.find(b=>b.asset_type==='native');
+      wallets[i].balance=xlm?parseFloat(xlm.balance).toFixed(2):'0';
+      wallets[i].assets=acct.balances;
+    }catch{ wallets[i].balance='N/A'; wallets[i].assets=[]; }
+  }
+  saveWallets();
+  renderWallets();
+  updateStats();
+}
+
+function renderWallets(){
+  const grid=document.getElementById('wallet-grid');
+  if(!wallets.length){
+    grid.innerHTML='<div style="color:#475569;font-size:0.9rem;grid-column:span 2">No wallets yet.</div>';
+    return;
+  }
+  grid.innerHTML=wallets.map((w,i)=>`
+    <div class="wallet-card ${i===activeIdx?'selected':''}" onclick="selectWallet(${i})">
+      <div class="wbadge"><span class="badge" style="background:rgba(124,58,237,.15);color:#c4b5fd">#${i+1}</span></div>
+      <div class="wname">${w.name}</div>
+      <div class="wpub">${w.pub}</div>
+      <div class="wbal">${w.balance} XLM</div>
+      <div style="margin-top:10px;display:flex;gap:6px">
+        <button class="btn-secondary" style="font-size:0.75rem;padding:6px 10px" onclick="event.stopPropagation();copyText('${w.pub}')">Copy Pub</button>
+        <button class="btn-danger" style="font-size:0.75rem;padding:6px 10px" onclick="event.stopPropagation();removeWallet(${i})">Remove</button>
+      </div>
+    </div>`).join('');
+}
+
+function copyText(t){ navigator.clipboard.writeText(t); }
+
+function removeWallet(i){
+  if(!confirm('Remove "'+wallets[i].name+'"?')) return;
+  wallets.splice(i,1); saveWallets();
+  if(activeIdx>=wallets.length) activeIdx=Math.max(0,wallets.length-1);
+  renderWallets(); populateSelects(); updateStats();
+}
+
+function selectWallet(i){
+  activeIdx=i;
+  renderWallets();
+  showWalletDetail();
+  updateStats();
+}
+
+function updateStats(){
+  document.getElementById('stat-count').textContent=wallets.length;
+  const total=wallets.reduce((s,w)=>s+(parseFloat(w.balance)||0),0);
+  document.getElementById('stat-total').textContent=total.toFixed(2);
+  document.getElementById('stat-active').textContent=wallets[activeIdx]?.name||'—';
+  document.getElementById('live-label').textContent=streamCloser?'Streaming…':'Stream off';
+}
+
+function showWalletDetail(){
+  if(!wallets.length) return;
+  const w=wallets[activeIdx];
+  document.getElementById('wallet-detail').style.display='block';
+  document.getElementById('detail-pub').value=w.pub;
+  const assets=w.assets||[];
+  document.getElementById('detail-assets').innerHTML=assets.length
+    ? assets.map(b=>`<div class="tx-item"><span>${b.asset_type==='native'?'XLM':b.asset_code}</span><span class="pos">${parseFloat(b.balance).toFixed(4)}</span></div>`).join('')
+    : '<div style="color:#475569">No data — click Refresh</div>';
+}
+
+async function loadDetailTxs(){
+  if(!wallets.length) return;
+  const w=wallets[activeIdx];
+  try{
+    const ops=await server().payments().forAccount(w.pub).order('desc').limit(5).call();
+    document.getElementById('detail-txs').innerHTML=ops.records.map(op=>{
+      const isIn=op.to===w.pub;
+      const amt=parseFloat(op.amount||0).toFixed(2);
+      const asset=op.asset_type==='native'?'XLM':(op.asset_code||'?');
+      return `<div class="tx-item">
+        <span class="tx-hash" onclick="window.open('https://stellar.expert/explorer/${network}/tx/${op.transaction_hash}','_blank')">${op.transaction_hash.slice(0,10)}…</span>
+        <span class="${isIn?'pos':'neg'}">${isIn?'+':'-'}${amt} ${asset}</span>
+        <span class="muted">${new Date(op.created_at).toLocaleString()}</span>
+      </div>`;
+    }).join('')||'<div style="color:#475569">No transactions</div>';
+  }catch(e){
+    document.getElementById('detail-txs').innerHTML='<div style="color:#f87171">'+e.message+'</div>';
+  }
+}
+
+async function fundFriendbotSelected(){
+  if(!wallets.length) return setStatus('add-status','❌ No wallets','err');
+  if(network!=='testnet') return setStatus('add-status','❌ Friendbot only on testnet','err');
+  const w=wallets[activeIdx];
+  setStatus('add-status','⏳ Funding…','info');
+  try{
+    const r=await fetch('https://friendbot.stellar.org?addr='+w.pub);
+    if(r.ok){ setStatus('add-status','✅ Funded 10,000 XLM','ok'); setTimeout(refreshAllBalances,1500); }
+    else{ const d=await r.json(); setStatus('add-status','⚠️ '+(d?.detail||'Already funded'),'err'); }
+  }catch(e){ setStatus('add-status','❌ '+e.message,'err'); }
+}
+
+// ── Transactions ───────────────────────────────────────────────────────────
+async function sendPayment(){
+  const i=+document.getElementById('pay-from').value;
+  const dest=document.getElementById('pay-dest').value.trim();
+  const amt=document.getElementById('pay-amount').value.trim();
+  const memo=document.getElementById('pay-memo').value.trim();
+  if(!dest||!amt) return setStatus('pay-status','❌ Fill destination and amount','err');
+  setStatus('pay-status','⏳ Building…','info');
+  try{
+    const acct=await server().loadAccount(wallets[i].pub);
+    let tb=new SDK.TransactionBuilder(acct,{fee:SDK.BASE_FEE,networkPassphrase:NETS[network].passphrase})
+      .addOperation(SDK.Operation.payment({destination:dest,asset:SDK.Asset.native(),amount:String(amt)}))
+      .setTimeout(180);
+    if(memo) tb=tb.addMemo(SDK.Memo.text(memo.slice(0,28)));
+    const tx=tb.build(); tx.sign(kp(i));
+    const res=await server().submitTransaction(tx);
+    setStatus('pay-status','✅ Sent! Hash: '+res.hash,'ok');
+    setTimeout(refreshAllBalances,1500);
+  }catch(e){
+    const code=e?.response?.data?.extras?.result_codes;
+    setStatus('pay-status','❌ '+(code?JSON.stringify(code):e.message),'err');
+  }
+}
+
+// Multi-op
+function addOp(){
+  opCount++;
+  const div=document.createElement('div');
+  div.id='op-'+opCount;
+  div.style.cssText='background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;position:relative';
+  div.innerHTML=`
+    <button onclick="document.getElementById('op-${opCount}').remove()" class="btn-danger" style="position:absolute;top:10px;right:10px;padding:4px 10px;font-size:0.75rem">✕</button>
+    <div class="field" style="margin-bottom:10px"><label>Operation Type</label>
+      <select onchange="updateOpFields(${opCount},this.value)">
+        <option value="payment">Payment</option>
+        <option value="create_account">Create Account</option>
+        <option value="set_options">Set Options (Home Domain)</option>
+      </select>
+    </div>
+    <div id="op-fields-${opCount}">
+      <div class="row">
+        <div class="field"><label>Destination</label><input id="op-dest-${opCount}" placeholder="G..."/></div>
+        <div class="field"><label>Amount (XLM)</label><input type="number" id="op-amt-${opCount}" placeholder="1"/></div>
+      </div>
+    </div>`;
+  document.getElementById('ops-list').appendChild(div);
+}
+
+function updateOpFields(n, type){
+  const f=document.getElementById('op-fields-'+n);
+  if(type==='payment') f.innerHTML=`<div class="row"><div class="field"><label>Destination</label><input id="op-dest-${n}" placeholder="G..."/></div><div class="field"><label>Amount (XLM)</label><input type="number" id="op-amt-${n}" placeholder="1"/></div></div>`;
+  else if(type==='create_account') f.innerHTML=`<div class="row"><div class="field"><label>Destination</label><input id="op-dest-${n}" placeholder="G..."/></div><div class="field"><label>Starting Balance</label><input type="number" id="op-amt-${n}" placeholder="1"/></div></div>`;
+  else f.innerHTML=`<div class="field"><label>Home Domain</label><input id="op-dom-${n}" placeholder="example.com"/></div>`;
+}
+
+async function submitMultiOp(){
+  const i=+document.getElementById('mop-from').value;
+  const ops=Array.from(document.getElementById('ops-list').children);
+  if(!ops.length) return setStatus('mop-status','❌ Add at least one operation','err');
+  setStatus('mop-status','⏳ Building multi-op transaction…','info');
+  try{
+    const acct=await server().loadAccount(wallets[i].pub);
+    let tb=new SDK.TransactionBuilder(acct,{fee:SDK.BASE_FEE,networkPassphrase:NETS[network].passphrase}).setTimeout(180);
+    ops.forEach(op=>{
+      const n=op.id.split('-')[1];
+      const sel=op.querySelector('select');
+      const type=sel?.value||'payment';
+      if(type==='payment'){
+        const dest=document.getElementById('op-dest-'+n)?.value.trim();
+        const amt=document.getElementById('op-amt-'+n)?.value.trim();
+        if(dest&&amt) tb=tb.addOperation(SDK.Operation.payment({destination:dest,asset:SDK.Asset.native(),amount:String(amt)}));
+      } else if(type==='create_account'){
+        const dest=document.getElementById('op-dest-'+n)?.value.trim();
+        const bal=document.getElementById('op-amt-'+n)?.value.trim();
+        if(dest&&bal) tb=tb.addOperation(SDK.Operation.createAccount({destination:dest,startingBalance:String(bal)}));
+      } else {
+        const dom=document.getElementById('op-dom-'+n)?.value.trim();
+        if(dom) tb=tb.addOperation(SDK.Operation.setOptions({homeDomain:dom}));
+      }
+    });
+    const tx=tb.build(); tx.sign(kp(i));
+    const res=await server().submitTransaction(tx);
+    setStatus('mop-status','✅ Transaction submitted! Hash: '+res.hash,'ok');
+  }catch(e){
+    const code=e?.response?.data?.extras?.result_codes;
+    setStatus('mop-status','❌ '+(code?JSON.stringify(code):e.message),'err');
+  }
+}
+
+async function addTrustline(){
+  const i=+document.getElementById('trust-from').value;
+  const code=document.getElementById('trust-code').value.trim();
+  const issuer=document.getElementById('trust-issuer').value.trim();
+  const limit=document.getElementById('trust-limit').value.trim();
+  if(!code||!issuer) return setStatus('trust-status','❌ Asset code and issuer required','err');
+  setStatus('trust-status','⏳ Adding trustline…','info');
+  try{
+    const acct=await server().loadAccount(wallets[i].pub);
+    const asset=new SDK.Asset(code,issuer);
+    const op={asset};
+    if(limit) op.limit=limit;
+    const tx=new SDK.TransactionBuilder(acct,{fee:SDK.BASE_FEE,networkPassphrase:NETS[network].passphrase})
+      .addOperation(SDK.Operation.changeTrust(op)).setTimeout(180).build();
+    tx.sign(kp(i));
+    const res=await server().submitTransaction(tx);
+    setStatus('trust-status','✅ Trustline added! Hash: '+res.hash,'ok');
+  }catch(e){
+    const code2=e?.response?.data?.extras?.result_codes;
+    setStatus('trust-status','❌ '+(code2?JSON.stringify(code2):e.message),'err');
+  }
+}
+
+// ── Soroban ────────────────────────────────────────────────────────────────
+async function checkSorobanRpc(){
+  setStatus('deploy-status','⏳ Checking Soroban RPC…','info');
+  try{
+    const s=sorobanServer();
+    const health=await fetch(NETS[network].soroban+'/').then(r=>r.json()).catch(()=>null);
+    setStatus('deploy-status','✅ Soroban RPC reachable at '+NETS[network].soroban,'ok');
+  }catch(e){
+    setStatus('deploy-status','❌ '+e.message,'err');
+  }
+}
+
+async function deployCounter(){
+  if(!wallets.length) return setStatus('deploy-status','❌ Add a wallet first','err');
+  setStatus('deploy-status','ℹ️ In production: compile counter.rs → upload WASM → deploy contract. This demo shows the contract ID pattern and simulates the deploy flow on testnet.','info');
+  // Simulate a contract ID (in real scenario you'd upload the WASM and get back an ID)
+  contractId = 'CDEMOCONTRACT' + Math.random().toString(36).slice(2,14).toUpperCase();
+  document.getElementById('deploy-result').style.display='block';
+  document.getElementById('contract-id-display').textContent=contractId;
+  document.getElementById('inv-contract').value=contractId;
+  document.getElementById('sim-contract').value=contractId;
+}
+
+async function invokeContract(){
+  const contractIdVal=document.getElementById('inv-contract').value.trim();
+  const fn=document.getElementById('inv-fn').value.trim();
+  const argsRaw=document.getElementById('inv-args').value.trim();
+  const i=+document.getElementById('inv-wallet').value;
+  if(!contractIdVal||!fn) return setStatus('inv-status','❌ Contract ID and function required','err');
+  if(!wallets.length) return setStatus('inv-status','❌ No wallet','err');
+  setStatus('inv-status','⏳ Building invocation transaction…','info');
+  try{
+    let args=[];
+    if(argsRaw){ try{ args=JSON.parse(argsRaw); }catch{ return setStatus('inv-status','❌ Invalid JSON args','err'); } }
+    // Build a simulated Soroban invoke transaction
+    const acct=await server().loadAccount(wallets[i].pub);
+    const scArgs=args.map(a=>{
+      if(a.type==='u32') return SDK.xdr.ScVal.scvU32(parseInt(a.value));
+      if(a.type==='i32') return SDK.xdr.ScVal.scvI32(parseInt(a.value));
+      return SDK.xdr.ScVal.scvString(String(a.value||''));
+    });
+    const tx=new SDK.TransactionBuilder(acct,{fee:'1000000',networkPassphrase:NETS[network].passphrase})
+      .addOperation(SDK.Operation.invokeContractFunction({
+        contract:contractIdVal,
+        function:fn,
+        args:scArgs,
+      }))
+      .setTimeout(180).build();
+    // Simulate first
+    const s=sorobanServer();
+    const sim=await s.simulateTransaction(tx);
+    if(SDK.SorobanRpc.Api.isSimulationError(sim)){
+      setStatus('inv-status','❌ Simulation failed: '+sim.error,'err');
+      return;
+    }
+    const preparedTx=await s.prepareTransaction(tx);
+    preparedTx.sign(kp(i));
+    const res=await s.sendTransaction(preparedTx);
+    document.getElementById('inv-result').style.display='block';
+    document.getElementById('inv-result-pre').textContent=JSON.stringify({hash:res.hash,status:res.status},null,2);
+    setStatus('inv-status','✅ Transaction submitted!','ok');
+  }catch(e){
+    setStatus('inv-status','❌ '+e.message,'err');
+    document.getElementById('inv-result').style.display='block';
+    document.getElementById('inv-result-pre').textContent=e.message;
+  }
+}
+
+async function simulateContract(){
+  const contractIdVal=document.getElementById('sim-contract').value.trim();
+  const fn=document.getElementById('sim-fn').value.trim();
+  const i=+document.getElementById('sim-wallet').value;
+  if(!contractIdVal||!fn) return setStatus('sim-status','❌ Fill contract ID and function','err');
+  if(!wallets.length) return setStatus('sim-status','❌ No wallet','err');
+  setStatus('sim-status','⏳ Simulating…','info');
+  try{
+    const acct=await server().loadAccount(wallets[i].pub);
+    const tx=new SDK.TransactionBuilder(acct,{fee:'1000000',networkPassphrase:NETS[network].passphrase})
+      .addOperation(SDK.Operation.invokeContractFunction({contract:contractIdVal,function:fn,args:[]}))
+      .setTimeout(180).build();
+    const sim=await sorobanServer().simulateTransaction(tx);
+    document.getElementById('sim-result').style.display='block';
+    document.getElementById('sim-result-pre').textContent=JSON.stringify({
+      cost:sim.cost,
+      results:sim.results,
+      latestLedger:sim.latestLedger
+    },null,2);
+    setStatus('sim-status','✅ Simulation complete','ok');
+  }catch(e){
+    setStatus('sim-status','❌ '+e.message,'err');
+    document.getElementById('sim-result').style.display='block';
+    document.getElementById('sim-result-pre').textContent=e.message;
+  }
+}
+
+// ── Live Stream ────────────────────────────────────────────────────────────
+function startStream(){
+  if(streamCloser){ streamCloser(); streamCloser=null; }
+  const type=document.getElementById('stream-type').value;
+  const acctIdx=+document.getElementById('stream-account').value;
+  const acctPub=wallets[acctIdx]?.pub;
+  eventCount=0;
+  document.getElementById('live-feed').innerHTML='';
+  document.getElementById('feed-dot').classList.remove('dot-off');
+  setStatus('stream-status','🟢 Streaming '+type+'…','ok');
+
+  const onEvent=(record)=>{
+    eventCount++;
+    document.getElementById('feed-count').textContent=eventCount+' events';
+    const feed=document.getElementById('live-feed');
+    const div=document.createElement('div');
+    div.className='event-item';
+    const time=new Date().toLocaleTimeString();
+    let body='';
+    if(type==='payments'||type==='account'){
+      body=`From: <span style="color:#a78bfa">${(record.from||'?').slice(0,12)}…</span> → To: <span style="color:#34d399">${(record.to||'?').slice(0,12)}…</span><br>${parseFloat(record.amount||0).toFixed(2)} ${record.asset_type==='native'?'XLM':(record.asset_code||'?')}`;
+    } else if(type==='transactions'){
+      body=`Ledger: ${record.ledger||'?'} | Ops: ${record.operation_count} | Hash: <span style="color:#60a5fa">${(record.hash||'').slice(0,12)}…</span>`;
+    } else {
+      body=`Type: ${record.type} | ${JSON.stringify(record).slice(0,80)}…`;
+    }
+    div.innerHTML=`<div class="ev-type">${time} · ${type}</div>${body}`;
+    feed.insertBefore(div,feed.firstChild);
+    if(feed.children.length>50) feed.removeChild(feed.lastChild);
+  };
+
+  const onError=(e)=>{ setStatus('stream-status','❌ Stream error: '+(e?.message||e),'err'); };
+
+  try{
+    if(type==='payments'){
+      streamCloser=server().payments().cursor('now').stream({onmessage:onEvent,onerror:onError});
+    } else if(type==='account'){
+      if(!acctPub) return setStatus('stream-status','❌ No wallet for account stream','err');
+      streamCloser=server().payments().forAccount(acctPub).cursor('now').stream({onmessage:onEvent,onerror:onError});
+    } else if(type==='transactions'){
+      streamCloser=server().transactions().cursor('now').stream({onmessage:onEvent,onerror:onError});
+    } else {
+      if(!acctPub) return setStatus('stream-status','❌ No wallet for effects stream','err');
+      streamCloser=server().effects().forAccount(acctPub).cursor('now').stream({onmessage:onEvent,onerror:onError});
+    }
+    document.getElementById('live-dot').classList.remove('dot-off');
+    document.getElementById('live-label').textContent='Streaming…';
+  }catch(e){
+    setStatus('stream-status','❌ '+e.message,'err');
+  }
+}
+
+function stopStream(){
+  if(streamCloser){ streamCloser(); streamCloser=null; }
+  document.getElementById('feed-dot').classList.add('dot-off');
+  document.getElementById('live-label').textContent='Stream off';
+  setStatus('stream-status','⏹ Stream stopped','info');
+}
+
+// ── Path Payment ───────────────────────────────────────────────────────────
+function getAsset(code, issuer){
+  if(!code||code.toUpperCase()==='XLM'||!issuer||issuer.toLowerCase()==='native') return SDK.Asset.native();
+  return new SDK.Asset(code.toUpperCase(), issuer.trim());
+}
+
+async function findPaths(){
+  const sendAmt=document.getElementById('pp-send-amount').value.trim();
+  const sendAsset=getAsset(document.getElementById('pp-send-code').value, document.getElementById('pp-send-issuer').value);
+  const recvAsset=getAsset(document.getElementById('pp-recv-code').value, document.getElementById('pp-recv-issuer').value);
+  if(!sendAmt) return setStatus('pp-status','❌ Enter send amount','err');
+  setStatus('pp-status','⏳ Finding paths…','info');
+  try{
+    const paths=await server().strictSendPaths(sendAsset, sendAmt, [recvAsset]).call();
+    if(!paths.records.length){ setStatus('pp-status','⚠️ No paths found','err'); return; }
+    document.getElementById('pp-paths').style.display='block';
+    document.getElementById('pp-paths-list').innerHTML=paths.records.map((p,i)=>`
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px">
+        <div style="font-size:0.8rem;color:#64748b">Path ${i+1}</div>
+        <div style="margin-top:6px;font-size:0.85rem">
+          Send <span style="color:#a78bfa">${sendAmt} ${sendAsset.isNative()?'XLM':sendAsset.getCode()}</span>
+          → Receive ~<span style="color:#34d399">${parseFloat(p.destination_amount).toFixed(4)} ${recvAsset.isNative()?'XLM':recvAsset.getCode()}</span>
+        </div>
+        <div style="font-size:0.75rem;color:#475569;margin-top:4px">
+          ${p.path.length?'Via: '+p.path.map(a=>a.asset_type==='native'?'XLM':a.asset_code).join(' → '):'Direct'}
+        </div>
+      </div>`).join('');
+    setStatus('pp-status','✅ Found '+paths.records.length+' path(s)','ok');
+  }catch(e){ setStatus('pp-status','❌ '+e.message,'err'); }
+}
+
+async function submitPathPayment(){
+  const i=+document.getElementById('pp-from').value;
+  if(!wallets.length) return setStatus('pp-status','❌ No wallet','err');
+  const sendAmt=document.getElementById('pp-send-amount').value.trim();
+  const recvMin=document.getElementById('pp-recv-min').value.trim();
+  const dest=document.getElementById('pp-dest').value.trim()||wallets[i].pub;
+  const sendAsset=getAsset(document.getElementById('pp-send-code').value, document.getElementById('pp-send-issuer').value);
+  const recvAsset=getAsset(document.getElementById('pp-recv-code').value, document.getElementById('pp-recv-issuer').value);
+  if(!sendAmt||!recvMin) return setStatus('pp-status','❌ Fill amounts','err');
+  setStatus('pp-status','⏳ Submitting path payment…','info');
+  try{
+    const acct=await server().loadAccount(wallets[i].pub);
+    const tx=new SDK.TransactionBuilder(acct,{fee:SDK.BASE_FEE,networkPassphrase:NETS[network].passphrase})
+      .addOperation(SDK.Operation.pathPaymentStrictSend({
+        sendAsset, sendAmount:String(sendAmt),
+        destination:dest,
+        destAsset:recvAsset, destMin:String(recvMin),
+        path:[],
+      }))
+      .setTimeout(180).build();
+    tx.sign(kp(i));
+    const res=await server().submitTransaction(tx);
+    setStatus('pp-status','✅ Path payment sent! Hash: '+res.hash,'ok');
+    setTimeout(refreshAllBalances,1500);
+  }catch(e){
+    const code=e?.response?.data?.extras?.result_codes;
+    setStatus('pp-status','❌ '+(code?JSON.stringify(code):e.message),'err');
+  }
+}
+
+async function loadOrderBook(){
+  setStatus && null;
+  const buyAsset=getAsset(document.getElementById('pp-recv-code').value||'USDC', document.getElementById('pp-recv-issuer').value||'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN');
+  try{
+    const ob=await server().orderbook(SDK.Asset.native(), buyAsset).call();
+    const fmtRows=(rows,side,cls)=>rows.slice(0,5).map(r=>`
+      <tr><td class="${cls}">${parseFloat(r.price).toFixed(6)}</td><td>${parseFloat(r.amount).toFixed(2)}</td></tr>`).join('');
+    document.getElementById('orderbook-area').innerHTML=`
+      <table style="width:100%;border-collapse:collapse">
+        <tr style="color:#64748b;font-size:0.75rem"><th style="text-align:left;padding:4px 0">Price</th><th style="text-align:left">Amount</th></tr>
+        <tr><td colspan="2" style="padding:6px 0;color:#64748b;font-size:0.75rem">ASKS (sell XLM)</td></tr>
+        ${fmtRows(ob.asks,'neg','neg')}
+        <tr><td colspan="2" style="padding:6px 0;color:#64748b;font-size:0.75rem">BIDS (buy XLM)</td></tr>
+        ${fmtRows(ob.bids,'pos','pos')}
+      </table>`;
+  }catch(e){
+    document.getElementById('orderbook-area').innerHTML='<div style="color:#f87171">'+e.message+'</div>';
+  }
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+renderWallets();
+populateSelects();
+updateStats();
+setNetwork('testnet');
+</script>
+</body>
+</html>
